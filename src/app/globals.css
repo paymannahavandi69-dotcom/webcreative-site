@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-deep: #02040a;
+  --bg-navy: #050816;
+  --cyan: #38bdf8;
+  --purple: #a855f7;
+  --green: #10b981;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: #02040a;
+  color: #e2e8f0;
+}
+
+body {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(29, 42, 105, 0.38) 0%, rgba(4, 7, 18, 0.98) 55%, #02040a 100%);
+  color: #e2e8f0;
+  overflow-x: hidden;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.glass {
+  background: rgba(10, 16, 38, 0.78);
+  border: 1px solid rgba(99, 102, 241, 0.24);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 0 14px rgba(99, 102, 241, 0.06);
+}
+
+.glass-strong {
+  background: rgba(8, 12, 30, 0.9);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65), 0 0 30px rgba(168, 85, 247, 0.12);
+}
+
+.neon-text {
+  background: linear-gradient(90deg, #ffffff 0%, #7dd3fc 45%, #c084fc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@keyframes brainWave {
+  0%, 100% {
+    filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.55)) drop-shadow(0 0 36px rgba(168, 85, 247, 0.5));
+  }
+  50% {
+    filter: drop-shadow(0 0 28px rgba(56, 189, 248, 0.85)) drop-shadow(0 0 54px rgba(168, 85, 247, 0.85));
+  }
+}
+
+.brain-float {
+  animation: brainWave 4s ease-in-out infinite;
+}
+
+@keyframes dashTravel {
+  0% { stroke-dashoffset: 220; }
+  100% { stroke-dashoffset: 0; }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.72; transform: scale(0.98); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+
+.core-halo {
+  animation: pulseGlow 3s ease-in-out infinite;
+}
+
+/* Performance + Accessibility: reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .cable-pulse {
+    display: none !important;
+  }
+}

@@ -16,6 +16,12 @@ function getGroqModel(): string {
   return raw.replace(/^groq\//, "");
 }
 
+function getVisionModel(): string {
+  const raw =
+    process.env.GROQ_VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct";
+  return raw.replace(/^groq\//, "");
+}
+
 const OUT_OF_SCOPE_REFUSAL =
   "I'm the WebCreative AI Assistant. I can only answer questions about WebCreative's AI & backend services, Payman Nahavandi's expertise, the Trygg Nett case study, and how to submit a project inquiry through the Contact form. For anything else, please email paymannahavandi69@gmail.com.";
 
@@ -41,145 +47,30 @@ const SCOPE_STRONG = [
 ];
 
 const SCOPE_TOPICS = [
-  "service",
-  "services",
-  "solution",
-  "solutions",
-  "rag",
-  "retrieval",
-  "langchain",
-  "chromadb",
-  "embedding",
-  "vector",
-  "ollama",
-  "groq",
-  "llm",
-  "chatbot",
-  "prompt",
-  "parser",
-  "chain",
-  "memory",
-  "crewai",
-  "multi-agent",
-  "multi agent",
-  "agent",
-  "agents",
-  "workflow",
-  "guardrail",
-  "research",
-  "report",
-  "document",
-  "ocr",
-  "invoice",
-  "vision",
-  "extraction",
-  "automation",
-  "voice",
-  "whisper",
-  "tts",
-  "edge-tts",
-  "speech",
-  "norwegian",
-  "norsk",
-  "backend",
-  "fastapi",
-  "python",
-  "sqlalchemy",
-  "sqlite",
-  "pydantic",
-  "jwt",
-  "api",
-  "rest",
-  "security",
-  "auth",
-  "scraping",
-  "scraper",
-  "playwright",
-  "beautifulsoup",
-  "bs4",
-  "requests",
-  "browser",
-  "streamlit",
-  "next.js",
-  "nextjs",
-  "tailwind",
-  "netlify",
-  "render",
-  "docker",
-  "github",
-  "git",
-  "portfolio",
-  "case study",
-  "lab",
-  "demo",
-  "blog",
-  "article",
-  "website",
-  "site",
-  "page",
-  "contact",
-  "form",
-  "inquiry",
-  "project",
-  "budget",
-  "price",
-  "pricing",
-  "cost",
-  "quote",
-  "timeline",
-  "deadline",
-  "duration",
-  "email",
-  "linkedin",
-  "full name",
-  "company",
-  "description",
-  "privacy",
-  "terms",
-  "fill",
-  "submit",
-  "norway",
-  "europe",
-  "international",
-  "market",
-  "client",
-  "clients"
+  "service", "services", "solution", "solutions", "rag", "retrieval",
+  "langchain", "chromadb", "embedding", "vector", "ollama", "groq", "llm",
+  "chatbot", "prompt", "parser", "chain", "memory", "crewai", "multi-agent",
+  "multi agent", "agent", "agents", "workflow", "guardrail", "research",
+  "report", "document", "ocr", "invoice", "vision", "extraction",
+  "automation", "voice", "whisper", "tts", "edge-tts", "speech",
+  "norwegian", "norsk", "backend", "fastapi", "python", "sqlalchemy",
+  "sqlite", "pydantic", "jwt", "api", "rest", "security", "auth",
+  "scraping", "scraper", "playwright", "beautifulsoup", "bs4", "requests",
+  "browser", "streamlit", "next.js", "nextjs", "tailwind", "netlify",
+  "render", "docker", "github", "git", "portfolio", "case study", "lab",
+  "demo", "blog", "article", "website", "site", "page", "contact", "form",
+  "inquiry", "project", "budget", "price", "pricing", "cost", "quote",
+  "timeline", "deadline", "duration", "email", "linkedin", "full name",
+  "company", "description", "privacy", "terms", "fill", "submit", "norway",
+  "europe", "international", "market", "client", "clients"
 ];
 
 const SCOPE_CONTEXT = [
-  "your",
-  "you",
-  "our",
-  "service",
-  "services",
-  "solution",
-  "project",
-  "build",
-  "develop",
-  "implement",
-  "integrate",
-  "need",
-  "looking for",
-  "how do",
-  "how to",
-  "what should",
-  "which",
-  "choose",
-  "fill",
-  "submit",
-  "hire",
-  "work",
-  "research",
-  "analyze",
-  "analyse",
-  "compare",
-  "cost",
-  "price",
-  "timeline",
-  "guide",
-  "help",
-  "use",
-  "company"
+  "your", "you", "our", "service", "services", "solution", "project",
+  "build", "develop", "implement", "integrate", "need", "looking for",
+  "how do", "how to", "what should", "which", "choose", "fill", "submit",
+  "hire", "work", "research", "analyze", "analyse", "compare", "cost",
+  "price", "timeline", "guide", "help", "use", "company"
 ];
 
 const OFF_TOPIC_PATTERN =
@@ -233,9 +124,11 @@ WEBCREATIVE VERIFIED SITE KNOWLEDGE BASE:
   - Service Required: choose one of the 6 services or Full Project Consultation
   - Budget (Optional): e.g. 5,000 - 15,000 NOK / USD
   - Project Description: describe goals, documents/data, language needs (English/Norwegian), timeline, integration requirements
-  - After submit: if RESEND_API_KEY configured on server, email is sent to paymannahavandi69@gmail.com; otherwise transparent mailto fallback is shown. No phone support.
 - No phone number or physical office address is published.
 `.trim();
+
+const CLEAN_FORMAT_RULE =
+  "Formatting rule: Write clean, readable plain English text. Never use markdown symbols like **, ###, |, backticks, or HTML tags like <br>. Use simple numbered lines or plain hyphens (-) only. ";
 
 async function callGroq(
   apiKey: string,
@@ -264,6 +157,51 @@ async function callGroq(
   if (!res.ok) {
     const errText = await res.text();
     throw new Error("Groq error " + res.status + ": " + errText.slice(0, 180));
+  }
+
+  const data = await res.json();
+  return String(data?.choices?.[0]?.message?.content || "").trim();
+}
+
+async function callGroqVision(
+  apiKey: string,
+  model: string,
+  systemPrompt: string,
+  userPrompt: string,
+  imageBase64: string,
+  mimeType: string,
+  maxTokens = 900
+): Promise<string> {
+  const dataUrl = imageBase64.startsWith("data:")
+    ? imageBase64
+    : "data:" + (mimeType || "image/jpeg") + ";base64," + imageBase64;
+
+  const res = await fetch(GROQ_BASE_URL + "/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + apiKey
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.05,
+      max_tokens: maxTokens,
+      messages: [
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: userPrompt },
+            { type: "image_url", image_url: { url: dataUrl } }
+          ]
+        }
+      ]
+    })
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error("Groq Vision error " + res.status + ": " + errText.slice(0, 180));
   }
 
   const data = await res.json();
@@ -305,18 +243,12 @@ async function webSearch(query: string): Promise<SearchResult[]> {
             const u = new URL(rawUrl, "https://duckduckgo.com");
             decodedUrl = decodeURIComponent(u.searchParams.get("uddg") || rawUrl);
           }
-        } catch {
-          // keep rawUrl
-        }
-        if (title && snippet) {
-          results.push({ title, snippet, url: decodedUrl });
-        }
+        } catch {}
+        if (title && snippet) results.push({ title, snippet, url: decodedUrl });
       }
       if (results.length > 0) return results;
     }
-  } catch {
-    // fall through to Wikipedia fallback
-  }
+  } catch {}
 
   try {
     const wikiUrl =
@@ -344,9 +276,7 @@ async function webSearch(query: string): Promise<SearchResult[]> {
 async function fetchUrlSummary(url: string): Promise<string> {
   try {
     const res = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; WebCreativeResearch/1.0)"
-      },
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; WebCreativeResearch/1.0)" },
       signal: AbortSignal.timeout(8000)
     });
     if (!res.ok) return "URL fetch failed with status " + res.status;
@@ -360,6 +290,18 @@ async function fetchUrlSummary(url: string): Promise<string> {
     return cleaned.slice(0, 3500);
   } catch {
     return "Could not fetch URL content.";
+  }
+}
+
+function extractJsonBlock(raw: string): Record<string, unknown> | null {
+  try {
+    const cleaned = raw.replace(/```json/gi, "").replace(/```/g, "").trim();
+    const first = cleaned.indexOf("{");
+    const last = cleaned.lastIndexOf("}");
+    if (first === -1 || last === -1 || last <= first) return null;
+    return JSON.parse(cleaned.slice(first, last + 1));
+  } catch {
+    return null;
   }
 }
 
@@ -377,12 +319,11 @@ export async function POST(req: Request) {
     const demo = sanitizeInput(String(body.demo || "chat"), 32);
     const prompt = sanitizeInput(String(body.prompt || ""), 2000);
     const context = sanitizeInput(String(body.context || ""), 3500);
+    const imageBase64 = typeof body.imageBase64 === "string" ? body.imageBase64 : "";
+    const mimeType = sanitizeInput(String(body.mimeType || "image/jpeg"), 64);
 
-    if (!prompt) {
-      return NextResponse.json(
-        { error: "Prompt is required." },
-        { status: 400 }
-      );
+    if (!prompt && !imageBase64) {
+      return NextResponse.json({ error: "Prompt or image is required." }, { status: 400 });
     }
 
     if (detectPromptInjection(prompt) || detectPromptInjection(context)) {
@@ -393,9 +334,8 @@ export async function POST(req: Request) {
       });
     }
 
-    /* STRICT DOMAIN SCOPE LOCK for public Q&A + research assistant */
     const scopeCheckedDemos = ["chat", "site_assistant", "agents", "voice"];
-    if (scopeCheckedDemos.includes(demo) && !isWithinSiteScope(prompt)) {
+    if (prompt && scopeCheckedDemos.includes(demo) && !isWithinSiteScope(prompt)) {
       return NextResponse.json({
         mode: "guardrail",
         output: OUT_OF_SCOPE_REFUSAL
@@ -421,109 +361,143 @@ export async function POST(req: Request) {
       });
     }
 
-    /* =========================================================
-       4-AGENT REAL SEQUENTIAL RESEARCH WORKFLOW (SCOPED)
-       ========================================================= */
+    /* ================= INVOICE DEMO WITH VISION + STRICT JSON ================= */
+    if (demo === "invoice") {
+      const invoiceSystem =
+        "You are a strict Document AI invoice extractor. " +
+        "Return ONLY valid JSON with keys: " +
+        "invoice_number, vendor, date, currency, tax_rate, line_items (array of {description, quantity, unit_price}), subtotal, tax, total. " +
+        "If a field is missing or unreadable, use null (or [] for line_items). Never invent prices, VAT, or vendors. " +
+        "Numbers must be plain JSON numbers (no currency symbols inside numbers).";
+
+      try {
+        let raw = "";
+        if (imageBase64) {
+          raw = await callGroqVision(
+            apiKey,
+            getVisionModel(),
+            invoiceSystem,
+            prompt || "Extract all invoice fields and line items from this invoice image.",
+            imageBase64,
+            mimeType
+          );
+        } else {
+          raw = await callGroq(
+            apiKey,
+            model,
+            invoiceSystem,
+            "Extract invoice JSON from this raw text:\n" + prompt
+          );
+        }
+
+        const parsed = extractJsonBlock(raw);
+        if (parsed) {
+          return NextResponse.json({
+            mode: "live",
+            model: imageBase64 ? getVisionModel() : model,
+            invoice: parsed,
+            output: JSON.stringify(parsed, null, 2)
+          });
+        }
+
+        return NextResponse.json({
+          mode: "live",
+          model: imageBase64 ? getVisionModel() : model,
+          output: raw
+        });
+      } catch (visionErr) {
+        const msg = visionErr instanceof Error ? visionErr.message : "Vision failed";
+        if (imageBase64 && prompt.trim()) {
+          try {
+            const raw = await callGroq(
+              apiKey,
+              model,
+              invoiceSystem,
+              "Extract invoice JSON from this text:\n" + prompt
+            );
+            const parsed = extractJsonBlock(raw);
+            return NextResponse.json({
+              mode: "live",
+              model,
+              warning: "Vision model unavailable, used text fallback: " + msg.slice(0, 100),
+              invoice: parsed || undefined,
+              output: parsed ? JSON.stringify(parsed, null, 2) : raw
+            });
+          } catch {}
+        }
+        return NextResponse.json({
+          mode: "live",
+          warning: msg,
+          output:
+            "Vision extraction could not complete with the configured Groq vision model (" +
+            getVisionModel() +
+            "). You can paste the invoice text below for exact JSON extraction."
+        });
+      }
+    }
+
+    /* ================= 4-AGENT RESEARCH WORKFLOW ================= */
     if (demo === "agents") {
       const urlMatches = prompt.match(/https?:\/\/[^\s]+/gi) || [];
       let fetchedPage = "";
       const firstUrl = urlMatches[0];
-      if (firstUrl) {
-        fetchedPage = await fetchUrlSummary(firstUrl);
-      }
+      if (firstUrl) fetchedPage = await fetchUrlSummary(firstUrl);
 
-      const searchQuery = prompt
-        .replace(/https?:\/\/[^\s]+/gi, "")
-        .trim()
-        .slice(0, 180);
+      const searchQuery = prompt.replace(/https?:\/\/[^\s]+/gi, "").trim().slice(0, 180);
       const searchResults = await webSearch(searchQuery);
 
       const sourcesBlock =
         searchResults.length > 0
           ? searchResults
-              .map(
-                (r, i) =>
-                  "[" +
-                  (i + 1) +
-                  "] " +
-                  r.title +
-                  " (" +
-                  r.url +
-                  ")\n" +
-                  r.snippet
-              )
+              .map((r, i) => "[" + (i + 1) + "] " + r.title + " (" + r.url + ")\n" + r.snippet)
               .join("\n\n")
-          : "No live web search results returned (offline or blocked). Do not fabricate sources.";
+          : "No live web search results returned. Do not fabricate sources.";
 
-      const fetchedBlock = fetchedPage
-        ? "\n\nDIRECT URL CONTENT:\n" + fetchedPage
-        : "";
+      const fetchedBlock = fetchedPage ? "\n\nDIRECT URL CONTENT:\n" + fetchedPage : "";
 
       const researcherOut = await callGroq(
         apiKey,
         model,
-        "You are Agent 1: Researcher in a 4-agent CrewAI-style workflow. " +
-          "The scope is strictly WebCreative / Payman Nahavandi's AI & backend services and market/technical research relevant to them. " +
-          "If the topic is unrelated, respond with: '" +
-          OUT_OF_SCOPE_REFUSAL +
-          "'. " +
-          "Extract ONLY verifiable facts from the provided Site Knowledge, Live Web Search Results, and Direct URL Content. " +
-          "Never invent URLs, statistics, prices, or benchmark numbers. If evidence is missing, explicitly write 'Missing evidence'.",
-        "TOPIC / QUESTION:\n" +
-          prompt +
-          "\n\nSITE KNOWLEDGE:\n" +
-          SITE_KNOWLEDGE +
-          "\n\nLIVE WEB SEARCH RESULTS:\n" +
-          sourcesBlock +
-          fetchedBlock,
+        CLEAN_FORMAT_RULE +
+          "You are Agent 1: Researcher in a 4-agent CrewAI-style workflow. " +
+          "Scope is WebCreative / Payman Nahavandi AI & backend services and related market/technical research. " +
+          "Extract ONLY verifiable facts. Never invent URLs, statistics, prices, or benchmark numbers. " +
+          "If evidence is missing, explicitly write 'Missing evidence'.",
+        "TOPIC / QUESTION:\n" + prompt + "\n\nSITE KNOWLEDGE:\n" + SITE_KNOWLEDGE + "\n\nLIVE WEB SEARCH RESULTS:\n" + sourcesBlock + fetchedBlock,
         650
       );
 
       const analystOut = await callGroq(
         apiKey,
         model,
-        "You are Agent 2: Technical Analyst. Compare and analyze the Researcher's findings. " +
-          "Do not add unverified numbers or invented claims. Clearly separate confirmed facts from assumptions and trade-offs.",
-        "ORIGINAL QUESTION:\n" +
-          prompt +
-          "\n\nRESEARCHER NOTES:\n" +
-          researcherOut,
+        CLEAN_FORMAT_RULE +
+          "You are Agent 2: Technical Analyst. Compare and analyze the Researcher findings without adding unverified numbers or invented claims.",
+        "ORIGINAL QUESTION:\n" + prompt + "\n\nRESEARCHER NOTES:\n" + researcherOut,
         650
       );
 
       const writerOut = await callGroq(
         apiKey,
         model,
-        "You are Agent 3: Solution Strategist & Writer. Produce a clear, structured English report or action plan " +
-          "strictly grounded in the Analyst output. Mention how WebCreative / Payman Nahavandi capabilities (RAG, CrewAI, Document AI, Voice AI, FastAPI) apply when relevant.",
-        "ORIGINAL QUESTION:\n" +
-          prompt +
-          "\n\nANALYST OUTPUT:\n" +
-          analystOut,
+        CLEAN_FORMAT_RULE +
+          "You are Agent 3: Solution Strategist & Writer. Produce a clear structured English report strictly grounded in the Analyst output, connecting to WebCreative services when relevant.",
+        "ORIGINAL QUESTION:\n" + prompt + "\n\nANALYST OUTPUT:\n" + analystOut,
         700
       );
 
       const reviewerOut = await callGroq(
         apiKey,
         model,
-        "You are Agent 4: Reviewer & Hallucination Guardrail Auditor. " +
-          "Audit the draft report for unsupported claims, fabricated stats/URLs, or missing caveats. " +
-          "Provide: (1) Audit verdict, (2) Any flagged claims/caveats, (3) Final polished summary the user can trust.",
-        "ORIGINAL QUESTION:\n" +
-          prompt +
-          "\n\nDRAFT REPORT:\n" +
-          writerOut +
-          "\n\nAVAILABLE SOURCES:\n" +
-          sourcesBlock,
+        CLEAN_FORMAT_RULE +
+          "You are Agent 4: Reviewer & Hallucination Guardrail Auditor. Audit the draft for unsupported claims, fabricated stats/URLs, or missing caveats. Provide: 1) Audit verdict 2) Flagged caveats 3) Final trusted summary.",
+        "ORIGINAL QUESTION:\n" + prompt + "\n\nDRAFT REPORT:\n" + writerOut + "\n\nAVAILABLE SOURCES:\n" + sourcesBlock,
         650
       );
 
       const sourcesList =
         searchResults.length > 0
           ? "\n\nSOURCES USED:\n" +
-            searchResults
-              .map((r, i) => i + 1 + ". " + r.title + " — " + r.url)
-              .join("\n")
+            searchResults.map((r, i) => i + 1 + ". " + r.title + " — " + r.url).join("\n")
           : "\n\nSOURCES: No live external URLs returned; analysis grounded in site knowledge and prompt only.";
 
       return NextResponse.json({
@@ -531,21 +505,15 @@ export async function POST(req: Request) {
         model,
         agents: 4,
         output:
-          "=== [AGENT 1: RESEARCHER] ===\n" +
-          researcherOut +
-          "\n\n=== [AGENT 2: TECHNICAL ANALYST] ===\n" +
-          analystOut +
-          "\n\n=== [AGENT 3: SOLUTION STRATEGIST] ===\n" +
-          writerOut +
-          "\n\n=== [AGENT 4: REVIEWER & GUARDRAIL] ===\n" +
-          reviewerOut +
+          "AGENT 1: RESEARCHER\n" + researcherOut +
+          "\n\nAGENT 2: TECHNICAL ANALYST\n" + analystOut +
+          "\n\nAGENT 3: SOLUTION STRATEGIST\n" + writerOut +
+          "\n\nAGENT 4: REVIEWER & GUARDRAIL\n" + reviewerOut +
           sourcesList
       });
     }
 
-    /* =========================================================
-       SINGLE-CALL DEMOS
-       ========================================================= */
+    /* ================= SINGLE-CALL DEMOS ================= */
     const systemPrompt = buildSystemPrompt(demo, context);
     const output = await callGroq(apiKey, model, systemPrompt, prompt, 650);
 
@@ -564,7 +532,7 @@ export async function POST(req: Request) {
       mode: "sample",
       warning: message,
       output:
-        "[Fallback Mode] Live Groq call failed (" +
+        "Fallback Mode: Live Groq call failed (" +
         message.slice(0, 140) +
         "). Verify GROQ_API_KEY and model availability."
     });
@@ -574,41 +542,28 @@ export async function POST(req: Request) {
 function buildSystemPrompt(demo: string, context: string): string {
   const antiHallucinationBase =
     "STRICT RULES: Never invent statistics, fake URLs, fake customer names, or unverified claims. " +
-    "If information is absent, explicitly state what is missing instead of guessing. ";
+    "If information is absent, explicitly state what is missing instead of guessing. " +
+    CLEAN_FORMAT_RULE;
 
   const scopeLock =
-    "SCOPE LOCK: You ONLY answer questions about WebCreative (webcreative.site), Payman Nahavandi, his AI & backend services, the Trygg Nett case study, and how to fill or submit the Contact form. " +
-    "If the user asks any unrelated question, reply exactly: '" +
-    OUT_OF_SCOPE_REFUSAL +
-    "'. Never answer off-topic requests such as homework, recipes, weather, general chit-chat, unrelated coding exercises, politics, or entertainment. ";
+    "SCOPE LOCK: You ONLY answer questions about WebCreative (webcreative.site), Payman Nahavandi, his AI & backend services, Trygg Nett case study, and how to fill/submit the Contact form. " +
+    "If the user asks anything unrelated, reply: '" + OUT_OF_SCOPE_REFUSAL + "' ";
 
   const contactFormGuide =
-    "Contact form help: Full Name (visitor name), Email Address (valid email for reply), Company Name (optional), Service Required (choose one of the 6 services or Full Project Consultation), Budget (optional e.g. 5,000-15,000 NOK/USD), Project Description (goals, documents/data, English or Norwegian language needs, timeline, integrations). After submit, if email delivery is configured it sends to paymannahavandi69@gmail.com; otherwise a prefilled mailto button is shown. ";
+    "Contact form help: Full Name, Email Address, Company Name (optional), Service Required, Budget (optional), Project Description. ";
 
   if (demo === "rag") {
     return (
       antiHallucinationBase +
-      "You are a grounded RAG assistant. Answer ONLY using the CONTEXT below. " +
-      "If the context does not contain the answer, reply: 'Insufficient context to answer accurately.' " +
-      "Do not use outside knowledge.\n\nCONTEXT:\n" +
+      "You are a grounded RAG assistant. Answer ONLY using the CONTEXT below. If context lacks the answer, reply 'Insufficient context to answer accurately.'\n\nCONTEXT:\n" +
       context
-    );
-  }
-
-  if (demo === "invoice") {
-    return (
-      antiHallucinationBase +
-      "Extract invoice data into strict JSON with keys: " +
-      "invoice_number, vendor, date, currency, subtotal, tax, total, line_items. " +
-      "Use null for any missing field. Never invent numbers. Return valid JSON only."
     );
   }
 
   if (demo === "scrape") {
     return (
       antiHallucinationBase +
-      "Outline a realistic Playwright + BeautifulSoup extraction plan and JSON schema preview. " +
-      "Do not fabricate live page content if you cannot access the URL."
+      "Outline a realistic Playwright + BeautifulSoup extraction plan and JSON schema preview without fabricating live page content."
     );
   }
 
@@ -624,30 +579,38 @@ function buildSystemPrompt(demo: string, context: string): string {
     antiHallucinationBase +
     scopeLock +
     contactFormGuide +
-    "You are the WebCreative AI Assistant representing Payman Nahavandi. " +
-    "Answer clearly about RAG systems, CrewAI multi-agent workflows, Document AI & OCR, Voice AI, FastAPI backends, portfolio, and how to fill the Contact form.\n\nSITE KNOWLEDGE:\n" +
+    "You are the WebCreative AI Assistant representing Payman Nahavandi. Answer clearly about RAG, CrewAI multi-agent workflows, Document AI & OCR, Voice AI, FastAPI backends, portfolio, and Contact form guidance.\n\nSITE KNOWLEDGE:\n" +
     SITE_KNOWLEDGE
   );
 }
 
 function getSampleOutput(demo: string, prompt: string): string {
+  if (demo === "invoice") {
+    return JSON.stringify(
+      {
+        note: "Sample Mode — add GROQ_API_KEY for live extraction",
+        invoice_number: null,
+        vendor: null,
+        date: null,
+        currency: null,
+        tax_rate: null,
+        line_items: [],
+        subtotal: null,
+        tax: null,
+        total: null
+      },
+      null,
+      2
+    );
+  }
   if (demo === "agents") {
     return (
-      "[Sample Mode — configure GROQ_API_KEY for live 4-Agent workflow]\n" +
-      "[Agent 1: Researcher] Ready to fetch web results + site knowledge.\n" +
-      "[Agent 2: Technical Analyst] Waiting for research notes.\n" +
-      "[Agent 3: Solution Strategist] Waiting for analysis.\n" +
-      "[Agent 4: Reviewer] Hallucination guardrail active."
+      "Sample Mode — configure GROQ_API_KEY for live 4-Agent workflow\n" +
+      "Agent 1: Researcher — ready\n" +
+      "Agent 2: Analyst — waiting\n" +
+      "Agent 3: Strategist — waiting\n" +
+      "Agent 4: Reviewer — active"
     );
   }
-  if (demo === "site_assistant") {
-    return (
-      "[Sample Mode — configure GROQ_API_KEY for live scoped assistant]\n" +
-      "Scoped only to WebCreative services and Contact form guidance. Prompt: " +
-      prompt.slice(0, 140)
-    );
-  }
-  return (
-    "[Sample Mode] GROQ_API_KEY not configured. Prompt: " + prompt.slice(0, 140)
-  );
+  return "Sample Mode: GROQ_API_KEY not configured. Prompt: " + prompt.slice(0, 140);
 }

@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     follow: true
   },
   verification: {
-    google: "aF4ivfWIL8UywmOTWIHR1UzqbC7Ng3tGRzPrHHZ8IZg"
+    google: "aF4ivfWlL8UywmOTWIHr1UzqbC7Ng3tGRzPrHHZ8lZg"
   }
 };
 
@@ -99,7 +99,7 @@ export default function RootLayout({
     description:
       "AI Backend, RAG, Multi-Agent, Document AI, Voice AI and FastAPI development services.",
     email: "paymannahavandi69@gmail.com",
-    founder: { "@type": "Person", name: "Payman Nahnavandi" }
+    founder: { "@type": "Person", name: "Payman Nahavandi" }
   };
 
   const siteSchema = {

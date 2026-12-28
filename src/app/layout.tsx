@@ -4,8 +4,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import JsonLd from "@/components/JsonLd";
 
-const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
-
 export const metadata: Metadata = {
   metadataBase: new URL("https://webcreative.site"),
   title: {
@@ -57,7 +55,9 @@ export const metadata: Metadata = {
     index: true,
     follow: true
   },
-  ...(googleVerification ? { verification: { google: googleVerification } } : {})
+  verification: {
+    google: "aF4ivfWIL8UywmOTWIHR1UzqbC7Ng3tGRzPrHHZ8IZg"
+  }
 };
 
 export default function RootLayout({
@@ -99,7 +99,7 @@ export default function RootLayout({
     description:
       "AI Backend, RAG, Multi-Agent, Document AI, Voice AI and FastAPI development services.",
     email: "paymannahavandi69@gmail.com",
-    founder: { "@type": "Person", name: "Payman Nahavandi" }
+    founder: { "@type": "Person", name: "Payman Nahnavandi" }
   };
 
   const siteSchema = {
